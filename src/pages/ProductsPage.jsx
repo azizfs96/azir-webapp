@@ -1,6 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useProducts } from '../lib/queries.js'
+import { useProductsInfinite } from '../lib/queries.js'
+
+// Debounce a changing value (search text / price sliders) before hitting the API.
+function useDebounced(value, delay = 400) {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(value), delay)
+    return () => clearTimeout(t)
+  }, [value, delay])
+  return debounced
+}
 import ProductCard from '../components/ProductCard.jsx'
 import FilterSidebar from '../components/FilterSidebar.jsx'
 import FavoriteModal from '../components/FavoriteModal.jsx'
@@ -32,7 +42,29 @@ function SearchIcon() {
 export default function ProductsPage() {
   const navigate = useNavigate()
   const [favOpen, setFavOpen] = useState(false)
-  const { data: products = [], isPending, isError, error } = useProducts()
+
+  // sidebar filters + search (debounced before querying)
+  const [filter, setFilter] = useState({ categories: [], brands: [], price: { min: null, max: null } })
+  const [search, setSearch] = useState('')
+  const debouncedSearch = useDebounced(search)
+  const debouncedPrice = useDebounced(filter.price)
+
+  const {
+    data,
+    isPending,
+    isError,
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useProductsInfinite({
+    search: debouncedSearch || undefined,
+    categories: filter.categories,
+    brands: filter.brands,
+    minPrice: debouncedPrice.min,
+    maxPrice: debouncedPrice.max,
+  })
+  const products = data?.products || []
 
   const openProduct = (p) => navigate(`/products/${p.id}`, { state: { product: p } })
 
@@ -43,6 +75,8 @@ export default function ProductsPage() {
         <div dir="rtl" className="flex h-16 w-full max-w-[739px] items-center gap-2 rounded-[6px] border border-[#C0C0C0] bg-[#F9F9F9] px-6">
           <SearchIcon />
           <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
             className="h-full flex-1 bg-transparent text-right text-[20px] font-medium text-gray-800 outline-none placeholder:text-[#7C7C7C]"
             placeholder="ابحث عن منتج او مورد ..."
           />
@@ -60,7 +94,7 @@ export default function ProductsPage() {
 
       {/* products (left) + filters (right) — matches Figma */}
       <div className="mt-12 flex flex-col gap-12 lg:flex-row">
-        <FilterSidebar />
+        <FilterSidebar value={filter} onChange={setFilter} />
         <div className="flex-1">
           {isPending && (
             <div className="grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -85,11 +119,25 @@ export default function ProductsPage() {
           )}
 
           {!isPending && !isError && products.length > 0 && (
-            <div className="grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {products.map((p) => (
-                <ProductCard key={p.id} product={p} onFavorite={() => setFavOpen(true)} onOpen={openProduct} />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {products.map((p) => (
+                  <ProductCard key={p.id} product={p} onFavorite={() => setFavOpen(true)} onOpen={openProduct} />
+                ))}
+              </div>
+
+              {hasNextPage && (
+                <div className="mt-14 flex justify-center">
+                  <button
+                    onClick={() => fetchNextPage()}
+                    disabled={isFetchingNextPage}
+                    className="rounded-[10px] border border-[#D8D8D8] bg-[#EBEAEA] px-10 py-3.5 text-base font-semibold text-[#012F1C] transition-colors hover:bg-[#e0dede] disabled:opacity-60"
+                  >
+                    {isFetchingNextPage ? 'جارٍ التحميل…' : 'عرض المزيد'}
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>

@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 
 export interface CartItem {
+  /** Unique cart-line id: product + supplier (same product from two suppliers = two lines). */
+  lineId?: string
   id: number | string
   name: string
   brand?: string
@@ -8,6 +10,7 @@ export interface CartItem {
   price: string | number
   image: string | null
   supplier: string
+  supplier_id?: number | null
   qty: number
 }
 
@@ -22,11 +25,14 @@ export interface AddableProduct {
   price: string | number
   image: string | null
   supplier?: string
+  supplier_id?: number | null
 }
 
 export interface CartContextValue {
   items: CartItem[]
   addToCart: (product: AddableProduct, qty?: number) => void
+  /** Show the global toast with an arbitrary message (e.g. account-completion nudge). */
+  notify: (message: string) => void
   setQty: (id: CartItem['id'], qty: number) => void
   removeItem: (id: CartItem['id']) => void
   clear: () => void
@@ -65,16 +71,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t)
   }, [toast])
 
+  const notify = (message: string) => setToast(message)
+
   const addToCart = (product: AddableProduct, qty = 1) => {
     setToast('تمت إضافة المنتج إلى السلة')
     setItems((prev) => {
-      const existing = prev.find((i) => i.id === product.id)
+      // same product from a DIFFERENT supplier is a separate line
+      const same = (i: CartItem) => i.id === product.id && (i.supplier_id ?? null) === (product.supplier_id ?? null)
+      const existing = prev.find(same)
       if (existing) {
-        return prev.map((i) => (i.id === product.id ? { ...i, qty: i.qty + qty } : i))
+        return prev.map((i) => (same(i) ? { ...i, qty: i.qty + qty } : i))
       }
       return [
         ...prev,
         {
+          lineId: `${product.id}:${product.supplier_id ?? ''}`,
           id: product.id,
           name: product.title || product.name || '',
           brand: product.brand,
@@ -82,22 +93,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
           price: product.price,
           image: product.image,
           supplier: product.supplier || 'شركة التوريدات العالمية',
+          supplier_id: product.supplier_id ?? null,
           qty,
         },
       ]
     })
   }
 
-  const setQty = (id: CartItem['id'], qty: number) =>
-    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, qty: Math.max(1, qty) } : i)))
-  const removeItem = (id: CartItem['id']) => setItems((prev) => prev.filter((i) => i.id !== id))
+  // Line key: lineId for new lines, product id for legacy persisted items.
+  const matches = (i: CartItem, key: CartItem['id']) => (i.lineId ?? i.id) === key
+
+  const setQty = (key: CartItem['id'], qty: number) =>
+    setItems((prev) => prev.map((i) => (matches(i, key) ? { ...i, qty: Math.max(1, qty) } : i)))
+  const removeItem = (key: CartItem['id']) => setItems((prev) => prev.filter((i) => !matches(i, key)))
   const clear = () => setItems([])
 
   const count = items.reduce((s, i) => s + i.qty, 0)
   const subtotal = items.reduce((s, i) => s + num(i.price) * i.qty, 0)
 
   return (
-    <CartContext.Provider value={{ items, addToCart, setQty, removeItem, clear, count, subtotal, num }}>
+    <CartContext.Provider value={{ items, addToCart, notify, setQty, removeItem, clear, count, subtotal, num }}>
       {children}
       {toast && (
         <div dir="rtl" className="fixed left-1/2 top-28 z-[100] -translate-x-1/2">

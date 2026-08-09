@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useCart } from '../lib/cart.jsx'
+import useAccountGate from '../lib/useAccountGate.js'
 
 // Product card (Figma 2467:992 — Frame 215). Static for now.
 function HeartIcon() {
@@ -27,6 +28,7 @@ export default function ProductCard({ product, onFavorite, onOpen, onAdded }) {
   const [qty, setQty] = useState(1)
   const [fav, setFav] = useState(false)
   const { addToCart } = useCart()
+  const { locked, guard } = useAccountGate()
   const p = product
 
   return (
@@ -35,10 +37,10 @@ export default function ProductCard({ product, onFavorite, onOpen, onAdded }) {
       <div className="relative aspect-[298/238] overflow-hidden rounded-[8px] bg-[#F9F9F9]">
         <img src={p.image} alt={p.title} className="h-full w-full object-contain p-2" loading="lazy" />
         <button
-          onClick={() => {
+          onClick={guard(() => {
             setFav((v) => !v)
             onFavorite?.(p)
-          }}
+          })}
           className={`absolute left-3 top-4 flex h-[37px] w-[37px] items-center justify-center rounded-[7px] border border-[#E8E8E8] transition-colors ${
             fav ? 'bg-red-500 text-white' : 'bg-brand-dark text-white'
           }`}
@@ -76,10 +78,10 @@ export default function ProductCard({ product, onFavorite, onOpen, onAdded }) {
         </div>
 
         <button
-          onClick={() => {
+          onClick={guard(() => {
             addToCart(p, qty)
             onAdded?.()
-          }}
+          })}
           className="flex h-10 flex-1 items-center justify-center gap-2 rounded-[8px] bg-brand-dark text-[14px] text-white transition-opacity hover:opacity-90"
         >
           اضف للسلة

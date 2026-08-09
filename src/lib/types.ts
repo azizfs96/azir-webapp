@@ -27,6 +27,15 @@ export interface Supplier {
   name?: string
 }
 
+/** One supplier's offer for a product (price + delivery option). */
+export interface SupplierOffer {
+  supplier_id: number
+  supplier_name: string | null
+  price: number | null
+  min_order_qty: number | string | null
+  delivery_available: boolean
+}
+
 /** Raw product shape from ProductResource. */
 export interface ApiProduct {
   id: number
@@ -41,6 +50,7 @@ export interface ApiProduct {
   sub_category?: Category | null
   description?: string | null
   status?: string
+  offers?: SupplierOffer[]
   [key: string]: unknown
 }
 
@@ -68,6 +78,7 @@ export interface Address {
 
 export interface OrderItem {
   product_id: number | null
+  supplier_id?: number | null
   name: string
   price: string
   qty: number
@@ -92,10 +103,23 @@ export interface BrandShow {
   products: ApiProduct[]
 }
 
+export interface PageMeta {
+  current_page: number
+  last_page: number
+  per_page: number
+  total: number
+}
+
+export interface ProductsPage {
+  items: ApiProduct[]
+  meta: PageMeta
+}
+
 export interface CreateOrderPayload {
   items: OrderItem[]
   total: number
   payment_method: string
+  delivery_method?: string | null
   delivery_period?: string | null
   delivery_date?: string | null
   address?: string | null

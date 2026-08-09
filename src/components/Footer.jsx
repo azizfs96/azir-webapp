@@ -10,7 +10,7 @@ export default function Footer() {
 
         {/* Logo + tagline (right) */}
         <div className="flex flex-col items-end gap-3.5 text-right">
-          <span className="text-4xl font-bold tracking-tight">azir</span>
+          <img src="/figma-assets/AZIR-LOGO.png" alt="azir" className="h-[89px] w-auto object-contain" />
           <p className="text-xl font-medium text-[#E4E4E4]">
             مستقبل التجارة الإلكترونية بين الشركات
           </p>

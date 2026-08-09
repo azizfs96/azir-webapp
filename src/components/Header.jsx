@@ -36,9 +36,8 @@ export default function Header() {
     <header className="bg-brand-dark text-white">
       <div className="mx-auto flex h-[83px] max-w-[1920px] items-center justify-between px-20">
         {/* Right (RTL first): logo */}
-        <a href="#" className="flex shrink-0 items-center gap-1.5 text-[21px] font-bold tracking-tight">
-          azir
-          <span className="flex h-[22px] w-[22px] items-center justify-center rounded bg-white/15 text-sm">⬡</span>
+        <a href="#" className="flex shrink-0 items-center">
+          <img src="/figma-assets/AZIR-LOGO.png" alt="azir" className="h-14 w-auto object-contain" />
         </a>
 
         {/* Center: delivery location pill (border #F8F8F8, radius 3) */}

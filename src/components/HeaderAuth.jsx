@@ -1,4 +1,5 @@
 import { useCart } from '../lib/cart.jsx'
+import { useProfile } from '../lib/queries.js'
 
 // Logged-in top bar: account/cart/favorites/orders (left), location (center), logo (right).
 function PinIcon() {
@@ -34,13 +35,15 @@ const NAV = [
 
 export default function HeaderAuth({ onLogout, onLocationClick, currentAddress, active, onNavigate }) {
   const { count: cartCount } = useCart()
+  const { data: profile } = useProfile()
+  // incomplete (lead) account → warning badge on "إعدادات الحساب"
+  const accountIncomplete = profile?.needs_profile_details ?? false
   return (
     <header className="bg-brand-dark text-white">
       <div className="mx-auto flex h-[83px] max-w-[1920px] items-center justify-between px-20">
         {/* Right (RTL first): logo */}
-        <a href="#" className="flex shrink-0 items-center gap-1.5 text-[21px] font-bold tracking-tight">
-          azir
-          <span className="flex h-[22px] w-[22px] items-center justify-center rounded bg-white/15 text-sm">⬡</span>
+        <a href="#" className="flex shrink-0 items-center">
+          <img src="/figma-assets/AZIR-LOGO.png" alt="azir" className="h-14 w-auto object-contain" />
         </a>
 
         {/* Center: location pill */}
@@ -68,6 +71,13 @@ export default function HeaderAuth({ onLogout, onLocationClick, currentAddress, 
                 {item.key === 'cart' && cartCount > 0 && (
                   <span className="absolute -left-2 -top-2 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-white px-1 text-[11px] font-bold text-brand-dark">
                     {cartCount}
+                  </span>
+                )}
+                {/* completion nudge — pulsing warning dot on account settings */}
+                {item.key === 'settings' && accountIncomplete && (
+                  <span className="absolute -left-1.5 -top-1.5 flex h-3.5 w-3.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+                    <span className="relative inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amber-400 text-[9px] font-black text-black">!</span>
                   </span>
                 )}
               </span>

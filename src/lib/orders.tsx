@@ -10,6 +10,7 @@ export interface PlaceOrderInput {
   payment: string
   eta?: string | null
   deliveryPeriod?: string | null
+  deliveryMethod?: string | null
   address?: string | null
 }
 
@@ -46,6 +47,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     const payload = {
       items: (order.items || []).map((i) => ({
         product_id: typeof i.id === 'number' ? i.id : null,
+        supplier_id: i.supplier_id ?? null,
         name: i.name,
         price: String(i.price ?? ''),
         qty: i.qty,
@@ -54,6 +56,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
       })),
       total: order.total,
       payment_method: order.payment,
+      delivery_method: order.deliveryMethod || null,
       delivery_period: order.deliveryPeriod || null,
       delivery_date: order.eta || null,
       address: order.address || null,

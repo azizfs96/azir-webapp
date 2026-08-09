@@ -9,6 +9,8 @@ import type {
   Address,
   Order,
   CreateOrderPayload,
+  ProductsPage,
+  Supplier,
 } from './types.ts'
 
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
@@ -121,14 +123,37 @@ export function verifyStoreOtp(mobile: string, code: string) {
 export function getStoreCategories() {
   return request<Category[]>('/stores/categories', { auth: true })
 }
-export function getStoreProducts() {
-  return request<ApiProduct[]>('/stores/products', { auth: true })
+export interface ProductFilters {
+  search?: string
+  categories?: (number | string)[]
+  brands?: (number | string)[]
+  minPrice?: number | null
+  maxPrice?: number | null
+}
+
+export function getStoreProducts(page = 1, filters: ProductFilters = {}) {
+  const params = new URLSearchParams({ page: String(page) })
+  if (filters.search) params.set('search', filters.search)
+  if (filters.categories?.length) params.set('categories', filters.categories.join(','))
+  if (filters.brands?.length) params.set('brands', filters.brands.join(','))
+  if (filters.minPrice != null) params.set('min_price', String(filters.minPrice))
+  if (filters.maxPrice != null) params.set('max_price', String(filters.maxPrice))
+  return request<ProductsPage>(`/stores/products?${params}`, { auth: true })
+}
+export function getStoreProduct(id: number | string) {
+  return request<ApiProduct>(`/stores/products/${id}`, { auth: true })
 }
 export function getStoreBrands() {
   return request<Brand[]>('/stores/brands', { auth: true })
 }
 export function getStoreBrand(id: number | string) {
   return request<BrandShow>(`/stores/brands/${id}`, { auth: true })
+}
+export function getStoreSupplier(id: number | string) {
+  return request<{ supplier: Supplier & { image?: string; description?: string | null }; products: ApiProduct[] }>(
+    `/stores/suppliers/${id}`,
+    { auth: true },
+  )
 }
 export function getCategoryProducts(categoryId: number | string) {
   return request<ApiProduct[]>(`/stores/category/${categoryId}/products`, { auth: true })
@@ -140,6 +165,32 @@ export function getMyOrders() {
 }
 export function createOrder(payload: CreateOrderPayload) {
   return request<Order>('/stores/my-orders', { method: 'POST', body: payload, auth: true })
+}
+
+// Account-settings profile
+export interface StoreProfile {
+  id: number
+  profile_completed: boolean
+  /** true when name is still empty — optional reminder to fill account settings */
+  needs_profile_details?: boolean
+  name: string | null
+  email: string | null
+  mobile: string | null
+  job_title: string | null
+  whatsapp: string | null
+  preferred_language: 'ar' | 'en'
+  company: string | null
+  company_name: string | null
+  company_email: string | null
+  company_type: string | null
+  company_size: string | null
+  monthly_purchases: 'small' | 'medium' | 'large' | null
+}
+export function getProfile() {
+  return request<StoreProfile>('/stores/profile', { auth: true })
+}
+export function updateProfile(payload: Partial<StoreProfile>) {
+  return request<StoreProfile>('/stores/profile', { method: 'PUT', body: payload, auth: true })
 }
 
 // Delivery addresses

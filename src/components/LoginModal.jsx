@@ -2,7 +2,8 @@ import { useState, useRef, useEffect } from 'react'
 import { sendStoreOtp, verifyStoreOtp, setToken } from '../lib/api.js'
 
 // Login + verification modal (Figma 2588:650 / 2588:897), wired to the Laravel backend.
-const OTP_LEN = 5
+// Must match the OTP length configured in the Authentica dashboard (Application settings).
+const OTP_LEN = 4
 
 function CloseIcon() {
   return (

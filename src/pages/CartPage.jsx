@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCart } from '../lib/cart.jsx'
 
@@ -47,8 +48,8 @@ function CartItem({ item, onQty, onRemove }) {
 
       {/* qty + delete (left) */}
       <div className="flex shrink-0 flex-col items-center gap-3">
-        <QtyStepper qty={item.qty} onChange={(q) => onQty(item.id, q)} />
-        <button dir="ltr" onClick={() => onRemove(item.id)} className="flex items-center gap-1.5 text-sm font-medium text-[#BA1A1A]">
+        <QtyStepper qty={item.qty} onChange={(q) => onQty(item.lineId ?? item.id, q)} />
+        <button dir="ltr" onClick={() => onRemove(item.lineId ?? item.id)} className="flex items-center gap-1.5 text-sm font-medium text-[#BA1A1A]">
           حذف
           <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg>
         </button>
@@ -68,9 +69,13 @@ function SummaryRow({ label, value, strong }) {
   )
 }
 
-function DeliveryOption({ active, title, subtitle, price, priceClass }) {
+function DeliveryOption({ active, title, subtitle, price, priceClass, onSelect }) {
   return (
-    <div className={`relative flex items-center justify-between gap-4 rounded-[18px] p-7 ${active ? 'border-[3px] border-[#006743] bg-[#006743]/[0.05]' : 'border border-[#BDCAC0]/30'}`}>
+    <button
+      type="button"
+      onClick={onSelect}
+      className={`relative flex items-center justify-between gap-4 rounded-[18px] p-7 text-right transition-colors ${active ? 'border-[3px] border-[#006743] bg-[#006743]/[0.05]' : 'border border-[#BDCAC0]/30 hover:border-[#006743]/50'}`}
+    >
       <div className="text-right">
         <p className="text-lg text-[#191C1E]">{title}</p>
         <p className="mt-1 text-sm text-[#3E4942]">{subtitle}</p>
@@ -84,7 +89,7 @@ function DeliveryOption({ active, title, subtitle, price, priceClass }) {
           <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="m5 12 5 5 9-10" /></svg>
         </span>
       )}
-    </div>
+    </button>
   )
 }
 
@@ -102,10 +107,11 @@ export default function CartPage() {
   const navigate = useNavigate()
   const onHome = () => navigate('/')
   const onShop = () => navigate('/products')
-  const onCheckout = () => navigate('/checkout')
   const { items, setQty, removeItem, subtotal } = useCart()
+  const [method, setMethod] = useState('delivery') // delivery | pickup
+  const onCheckout = () => navigate('/checkout', { state: { deliveryMethod: method } })
   const vat = subtotal * VAT_RATE
-  const delivery = items.length ? DELIVERY : 0
+  const delivery = items.length && method === 'delivery' ? DELIVERY : 0
   const total = subtotal + delivery + vat
 
   // group items by supplier
@@ -147,7 +153,7 @@ export default function CartPage() {
                   </div>
                   <div className="flex flex-col gap-7 p-9">
                     {list.map((it) => (
-                      <CartItem key={it.id} item={it} onQty={setQty} onRemove={removeItem} />
+                      <CartItem key={it.lineId ?? it.id} item={it} onQty={setQty} onRemove={removeItem} />
                     ))}
                   </div>
                 </div>
@@ -157,8 +163,22 @@ export default function CartPage() {
               <div className="rounded-[10px] border border-[#BDCAC0]/30 bg-white p-9 shadow-sm">
                 <h2 className="mb-7 text-right text-2xl font-semibold text-[#191C1E]">طريقة التوصيل</h2>
                 <div className="grid gap-6 sm:grid-cols-2">
-                  <DeliveryOption active title="توصيل للمقر" subtitle="التوصيل المتوقع: 3-5 أيام عمل" price="150.00 ريال" priceClass="text-[#006743]" />
-                  <DeliveryOption title="استلام ذاتي" subtitle="من مستودعات المورد مباشرة" price="مجاني" priceClass="text-[#3E4942]" />
+                  <DeliveryOption
+                    active={method === 'delivery'}
+                    onSelect={() => setMethod('delivery')}
+                    title="توصيل للمقر"
+                    subtitle="التوصيل المتوقع: 3-5 أيام عمل"
+                    price="150.00 ريال"
+                    priceClass="text-[#006743]"
+                  />
+                  <DeliveryOption
+                    active={method === 'pickup'}
+                    onSelect={() => setMethod('pickup')}
+                    title="استلام ذاتي"
+                    subtitle="من مستودعات المورد مباشرة"
+                    price="مجاني"
+                    priceClass="text-[#3E4942]"
+                  />
                 </div>
               </div>
             </div>

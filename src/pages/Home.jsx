@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Header from '../components/Header.jsx'
 import LoginBanner from '../components/LoginBanner.jsx'
 import Hero from '../components/Hero.jsx'
@@ -13,6 +14,13 @@ import LoginModal from '../components/LoginModal.jsx'
 export default function Home({ onLoggedIn }) {
   const [loginOpen, setLoginOpen] = useState(false)
   const openLogin = () => setLoginOpen(true)
+  const navigate = useNavigate()
+
+  // after login always land on the merchant HOME page, whatever URL we were on
+  const handleLoggedIn = () => {
+    navigate('/', { replace: true })
+    onLoggedIn?.()
+  }
 
   return (
     <div dir="rtl" className="min-h-screen bg-white text-gray-900">
@@ -29,7 +37,7 @@ export default function Home({ onLoggedIn }) {
       <LoginModal
         open={loginOpen}
         onClose={() => setLoginOpen(false)}
-        onLoggedIn={onLoggedIn}
+        onLoggedIn={handleLoggedIn}
       />
     </div>
   )

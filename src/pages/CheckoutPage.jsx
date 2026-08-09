@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { useCart } from '../lib/cart.jsx'
 import { useOrders } from '../lib/orders.jsx'
 import LocationConfirm from '../components/LocationConfirm.jsx'
@@ -40,9 +40,13 @@ function Radio({ active }) {
   )
 }
 
+const DELIVERY_FEE = 150
+
 export default function CheckoutPage() {
   const navigate = useNavigate()
   const onCart = () => navigate('/cart')
+  // delivery method chosen on the cart page (delivery | pickup)
+  const deliveryMethod = useLocation().state?.deliveryMethod || 'delivery'
   const { items, subtotal, num, clear } = useCart()
   const { placeOrder } = useOrders()
   const [day, setDay] = useState(0)
@@ -53,7 +57,8 @@ export default function CheckoutPage() {
   const [placing, setPlacing] = useState(false)
 
   const vat = subtotal * VAT_RATE
-  const total = subtotal + vat // التوصيل مجاني
+  const deliveryFee = deliveryMethod === 'delivery' ? DELIVERY_FEE : 0
+  const total = subtotal + vat + deliveryFee
 
   const deliveryDate = `${DAYS[day].day} ${DAYS[day].date} ${DAYS[day].sub}`
 
@@ -65,13 +70,22 @@ export default function CheckoutPage() {
       items: items.map((it) => ({ ...it })),
       subtotal,
       vat,
+      deliveryFee,
+      deliveryMethod,
       total: Math.round(total),
       payment,
       deliveryDate,
       period,
     }
     try {
-      const order = await placeOrder({ items, total: Math.round(total), payment, eta: deliveryDate, deliveryPeriod: period })
+      const order = await placeOrder({
+        items,
+        total: Math.round(total),
+        payment,
+        eta: deliveryDate,
+        deliveryPeriod: period,
+        deliveryMethod,
+      })
       clear()
       setPlacedOrder({ ...snapshot, id: order?.id })
       setStep('success')
@@ -204,7 +218,7 @@ export default function CheckoutPage() {
             {/* mini items */}
             <div className="mt-4 flex max-h-[320px] flex-col gap-5 overflow-y-auto pb-4">
               {items.map((it) => (
-                <div key={it.id} className="flex items-start gap-5">
+                <div key={it.lineId ?? it.id} className="flex items-start gap-5">
                   <div className="flex flex-1 flex-col gap-1 text-right">
                     <p className="text-base font-bold text-[#191C1E]">{it.name}</p>
                     <p className="text-sm text-[#3E4942]">الكمية: {it.qty}</p>
@@ -222,7 +236,16 @@ export default function CheckoutPage() {
             {/* pricing */}
             <div className="mt-6 flex flex-col gap-3 border-t border-[#BDCAC0]/30 pt-6">
               <Row label="المجموع الفرعي" value={<span className="flex items-center gap-1.5 text-[#191C1E]">{fmt(subtotal)} <Riyal className="text-[#006C4B]" /></span>} />
-              <Row label="رسوم التوصيل" value={<span className="font-bold text-[#006C4B]">مجاناً</span>} />
+              <Row
+                label="رسوم التوصيل"
+                value={
+                  deliveryFee > 0 ? (
+                    <span className="flex items-center gap-1.5 text-[#191C1E]">{fmt(deliveryFee)} <Riyal className="text-[#006C4B]" /></span>
+                  ) : (
+                    <span className="font-bold text-[#006C4B]">مجاناً</span>
+                  )
+                }
+              />
               <Row label="ضريبة القيمة المضافة (١٥٪)" value={<span className="flex items-center gap-1.5 text-[#006C4B]">{fmt(vat)} <Riyal className="text-[#006C4B]" /></span>} />
             </div>
             <div className="mt-4 flex items-center justify-between border-t border-[#BDCAC0]/30 pt-4">
@@ -326,7 +349,16 @@ function OrderSuccess({ order, onOrders, onShop }) {
           {/* key info row */}
           <div className="grid grid-cols-1 gap-px bg-[#EEF1EF] sm:grid-cols-3">
             <InfoCell title="موعد التوصيل المتوقع" value={o.deliveryDate || '—'} />
-            <InfoCell title="فترة التوصيل" value={o.period === 'evening' ? 'الفترة المسائية' : 'الفترة الصباحية'} />
+            <InfoCell
+              title="فترة التوصيل"
+              value={
+                o.deliveryMethod === 'pickup'
+                  ? 'استلام ذاتي'
+                  : o.period === 'evening'
+                    ? 'الفترة المسائية'
+                    : 'الفترة الصباحية'
+              }
+            />
             <InfoCell title="طريقة الدفع" value={PAYMENT_LABEL[o.payment] || '—'} />
           </div>
 
@@ -336,7 +368,7 @@ function OrderSuccess({ order, onOrders, onShop }) {
               <h2 className="mb-5 text-right text-lg font-bold text-[#191C1E]">ملخص الطلب</h2>
               <div className="flex flex-col divide-y divide-[#EEF1EF]">
                 {items.map((it) => (
-                  <div key={it.id} className="flex items-center gap-4 py-3">
+                  <div key={it.lineId ?? it.id} className="flex items-center gap-4 py-3">
                     <div className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-xl bg-[#F2F4F3]">
                       <img src={it.image} alt="" className="h-full w-full object-contain p-1.5" />
                     </div>
@@ -360,7 +392,11 @@ function OrderSuccess({ order, onOrders, onShop }) {
                   </div>
                 )}
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[#006C4B]">مجاناً</span>
+                  {o.deliveryFee > 0 ? (
+                    <span className="flex items-center gap-1 text-[#191C1E]">{fmt(o.deliveryFee)} <Riyal /></span>
+                  ) : (
+                    <span className="font-semibold text-[#006C4B]">مجاناً</span>
+                  )}
                   <span className="text-[#5F6B63]">رسوم التوصيل</span>
                 </div>
                 {o.vat != null && (
